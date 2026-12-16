@@ -708,7 +708,7 @@
       db = firebase.database();
     }
 
-    // 添付いただいた画像ファイル（GitHubの images/ フォルダに同じ名前で配置してください）
+    // 出題画像リスト（GitHubの images/ フォルダに同じ名前で配置してください）
     const SAMPLE_IMAGES = [
       { id: "20代①", label: "20代①", src: "./images/20代①.png" },
       { id: "20代②", label: "20代②", src: "./images/20代②.png" },
@@ -718,15 +718,15 @@
       { id: "クセ強②", label: "クセ強②", src: "./images/クセ強②.png" },
       { id: "意識高い系①", label: "意識高い系①", src: "./images/意識高い系①.png" },
       { id: "意識高い系②", label: "意識高い系②", src: "./images/意識高い系②.png" },
-        { id: "D", label: "D", src: "./images/D.png" },
+      { id: "D", label: "D", src: "./images/D.png" },
       { id: "A", label: "A", src: "./images/A.png" },
-  { id: "E", label: "E", src: "./images/E.png" },
-  { id: "Q", label: "Q", src: "./images/Q.png" },
-  { id: "R", label: "R", src: "./images/R.png" },
-  { id: "S", label: "S", src: "./images/S.png" },
-  { id: "T", label: "T", src: "./images/T.png" },
-  { id: "W", label: "W", src: "./images/W.png" },
-  { id: "Y", label: "Y", src: "./images/Y.png" },
+      { id: "E", label: "E", src: "./images/E.png" },
+      { id: "Q", label: "Q", src: "./images/Q.png" },
+      { id: "R", label: "R", src: "./images/R.png" },
+      { id: "S", label: "S", src: "./images/S.png" },
+      { id: "T", label: "T", src: "./images/T.png" },
+      { id: "W", label: "W", src: "./images/W.png" },
+      { id: "Y", label: "Y", src: "./images/Y.png" },
       { id: "意識高い系③", label: "意識高い系③", src: "./images/意識高い系③.png" }
     ];
 
@@ -738,10 +738,30 @@
     let pendingRoomAction = "create";
     let roomState = null;
 
-    function pickRandomImage(excludeId = "") {
-      const candidates = SAMPLE_IMAGES.filter(img => img.id !== excludeId);
-      const pool = candidates.length > 0 ? candidates : SAMPLE_IMAGES;
-      return pool[Math.floor(Math.random() * pool.length)];
+    // 既出リスト（usedImageIds）を使って重複なく抽選し、一巡したらリセットする
+    function pickNextRoundImage(usedIds = []) {
+      const allIds = SAMPLE_IMAGES.map(img => img.id);
+      const validUsed = Array.isArray(usedIds)
+        ? usedIds.filter(id => allIds.includes(id))
+        : [];
+
+      let unused = SAMPLE_IMAGES.filter(img => !validUsed.includes(img.id));
+
+      // すべて出題し終えて一巡した場合はリセットして全画像から再抽選
+      if (unused.length === 0) {
+        unused = [...SAMPLE_IMAGES];
+        const chosen = unused[Math.floor(Math.random() * unused.length)];
+        return {
+          image: chosen,
+          nextUsedIds: [chosen.id]
+        };
+      }
+
+      const chosen = unused[Math.floor(Math.random() * unused.length)];
+      return {
+        image: chosen,
+        nextUsedIds: [...validUsed, chosen.id]
+      };
     }
 
     function normalizeRoomData(raw, roomCode) {
@@ -751,6 +771,10 @@
         scores[p] = typeof raw?.scores?.[p] === "number" ? raw.scores[p] : 0;
       });
 
+      const currentImage = raw?.currentImage || SAMPLE_IMAGES[0];
+      const rawUsed = Array.isArray(raw?.usedImageIds) ? raw.usedImageIds : [];
+      const usedImageIds = rawUsed.length > 0 ? rawUsed : (currentImage?.id ? [currentImage.id] : []);
+
       return {
         roomCode,
         hostName: raw?.hostName || players[0] || "",
@@ -759,7 +783,8 @@
         mode: raw?.mode || null,
         parentName: raw?.parentName || "",
         phase: raw?.phase || "lobby",
-        currentImage: raw?.currentImage || SAMPLE_IMAGES[0],
+        currentImage,
+        usedImageIds,
         secretParentHenkens: Array.isArray(raw?.secretParentHenkens) ? raw.secretParentHenkens : [],
         submissions: raw?.submissions && typeof raw.submissions === "object" ? raw.submissions : {},
         matchedMap: raw?.matchedMap && typeof raw.matchedMap === "object" ? raw.matchedMap : {},
@@ -777,6 +802,7 @@
         parentName: nextState.parentName || "",
         phase: nextState.phase || "lobby",
         currentImage: nextState.currentImage || SAMPLE_IMAGES[0],
+        usedImageIds: nextState.usedImageIds || [],
         secretParentHenkens: nextState.secretParentHenkens || [],
         submissions: nextState.submissions || {},
         matchedMap: nextState.matchedMap || {},
@@ -885,6 +911,7 @@
           const overwrite = confirm(`合言葉「${code}」の部屋はすでに存在します。新しい部屋として上書き作成しますか？`);
           if (!overwrite) return;
         }
+        const firstPick = pickNextRoundImage([]);
         const initialRoom = {
           hostName: nick,
           players: [nick],
@@ -892,7 +919,8 @@
           mode: null,
           parentName: "",
           phase: "lobby",
-          currentImage: pickRandomImage(),
+          currentImage: firstPick.image,
+          usedImageIds: firstPick.nextUsedIds,
           secretParentHenkens: [],
           submissions: {},
           matchedMap: {},
@@ -961,12 +989,14 @@
 
     async function selectMode(mode) {
       if (!roomState || !currentRoomCode) return;
+      const firstPick = pickNextRoundImage([]);
       await saveRoomState({
         ...roomState,
         mode,
         parentName: "",
         phase: mode === "normal" ? "answering" : "parent-setup",
-        currentImage: pickRandomImage(roomState.currentImage?.id || ""),
+        currentImage: firstPick.image,
+        usedImageIds: firstPick.nextUsedIds,
         secretParentHenkens: [],
         submissions: {},
         matchedMap: {},
@@ -990,6 +1020,7 @@
 
     async function nextRound() {
       if (!roomState) return;
+      const picked = pickNextRoundImage(roomState.usedImageIds || []);
       let nextPhase = "answering";
       let nextParent = roomState.parentName;
 
@@ -1001,7 +1032,8 @@
 
       await saveRoomState({
         ...roomState,
-        currentImage: pickRandomImage(roomState.currentImage?.id || ""),
+        currentImage: picked.image,
+        usedImageIds: picked.nextUsedIds,
         parentName: nextParent,
         phase: nextPhase,
         secretParentHenkens: [],
