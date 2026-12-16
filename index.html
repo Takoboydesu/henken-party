@@ -34,7 +34,7 @@
 
     .app-container {
       width: 100%;
-      max-width: 880px;
+      max-width: 900px;
       min-height: 640px;
       background: rgba(255, 255, 255, 0.24);
       backdrop-filter: blur(4px);
@@ -250,7 +250,7 @@
       background: #f8fafc;
     }
 
-    /* 偏見入力レイアウト（左：がぞう、右：ここにへんけんをかく、下：けってい） */
+    /* 偏見入力レイアウト */
     .henken-board {
       background: #ffffff;
       border: 4px solid var(--border);
@@ -264,7 +264,7 @@
 
     .henken-main-row {
       display: grid;
-      grid-template-columns: 250px 1fr;
+      grid-template-columns: 260px 1fr;
       gap: 18px;
       align-items: stretch;
     }
@@ -273,45 +273,63 @@
       border: 4px solid var(--border);
       border-radius: 16px;
       background: #f1f5f9;
-      min-height: 270px;
+      min-height: 280px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 12px;
+      padding: 10px;
       text-align: center;
-      position: relative;
-      overflow: hidden;
+      gap: 8px;
     }
 
     .image-box img {
       width: 100%;
-      height: 220px;
-      object-fit: cover;
+      max-height: 260px;
+      object-fit: contain;
       border-radius: 10px;
       border: 2px solid var(--border);
+      background: #0f172a;
       display: none;
     }
 
-    .image-placeholder-art {
-      width: 110px;
-      height: 110px;
-      border-radius: 50%;
-      border: 3px solid var(--border);
-      background: #fde68a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.3rem;
-      font-weight: 900;
-      margin-bottom: 10px;
-    }
-
     .image-caption {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: bold;
       color: #334155;
-      line-height: 1.4;
+      line-height: 1.35;
+    }
+
+    /* 一致判定画面での元画像表示エリア */
+    .judgment-header-box {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 16px;
+      align-items: center;
+      background: #f8fafc;
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .judgment-photo-wrap {
+      border: 3px solid var(--border);
+      border-radius: 12px;
+      background: #0f172a;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .judgment-photo-wrap img {
+      width: 100%;
+      max-height: 180px;
+      object-fit: contain;
+      border-radius: 8px;
+      display: none;
     }
 
     .henken-write-area {
@@ -322,7 +340,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      min-height: 270px;
+      min-height: 280px;
     }
 
     .henken-write-header {
@@ -484,7 +502,7 @@
     .member-chip.host { background: #fde68a; }
 
     @media (max-width: 680px) {
-      .mode-grid, .room-row, .henken-main-row {
+      .mode-grid, .room-row, .henken-main-row, .judgment-header-box {
         grid-template-columns: 1fr;
       }
     }
@@ -506,7 +524,7 @@
           <span class="mode-badge">通常モード</span>
           <div>
             <div class="mode-title">全員一斉偏見</div>
-            <p class="mode-desc">全員が同じAI人物画像に偏見を書き、他の人と被ったらポイント獲得！</p>
+            <p class="mode-desc">全員が同じ人物画像に偏見を書き、他の人と被ったらポイント獲得！</p>
             <div class="lock-note" id="lock-note-a">※入室後に選択できます</div>
           </div>
         </button>
@@ -596,16 +614,13 @@
         <button class="btn" onclick="backToModeSelect()">モード選択へ戻る</button>
       </div>
 
-      <!-- 左：がぞう、右：ここにへんけんをかく、下：けってい -->
+      <!-- 偏見入力レイアウト（左：がぞう、右：ここにへんけんをかく、下：けってい） -->
       <div id="henken-input-stage" class="henken-board" style="display:none;">
         <div class="henken-main-row">
           <!-- 左側：がぞう -->
           <div class="image-box">
-            <img id="current-ai-image" alt="AI人物画像" />
-            <div id="image-fallback" style="display:flex; flex-direction:column; align-items:center;">
-              <div class="image-placeholder-art" id="fallback-avatar">AI</div>
-              <div class="image-caption" id="image-desc-label">がぞう</div>
-            </div>
+            <img id="current-ai-image" alt="出題画像" />
+            <div id="image-fallback" class="image-caption">がぞう</div>
           </div>
 
           <!-- 右側：ここにへんけんをかく -->
@@ -639,12 +654,21 @@
 
       <!-- 一致判定・結果画面 -->
       <div id="judgment-stage" class="panel" style="display:none;">
-        <h3 id="judgment-title" style="margin-top:0;">偏見オープン＆各要素ごとの一致判定</h3>
-        <p id="judgment-guide" style="margin-top:0; font-size:0.9rem; color:#475569;"></p>
+        <div class="judgment-header-box">
+          <div class="judgment-photo-wrap">
+            <img id="judgment-source-image" alt="判定対象の画像" />
+            <div id="judgment-image-label" style="color:#f8fafc; font-size:0.8rem; font-weight:bold;">出題画像</div>
+          </div>
+          <div>
+            <h3 id="judgment-title" style="margin:0 0 6px;">偏見オープン＆各要素ごとの一致判定</h3>
+            <p id="judgment-guide" style="margin:0; font-size:0.9rem; color:#475569;"></p>
+          </div>
+        </div>
+
         <div id="judgment-content" class="result-grid"></div>
 
         <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <button class="btn btn-primary" onclick="nextRound()">次のAI画像で次のラウンドへ</button>
+          <button class="btn btn-primary" onclick="nextRound()">次の画像で次のラウンドへ</button>
           <span style="font-size:0.85rem; color:#475569;">※4要素すべて一致（4/4）すると1回で4ポイント＋ボーナス加算</span>
         </div>
 
@@ -656,7 +680,6 @@
     </section>
   </div>
 
-  <!-- Firebase SDK (compat版でHTML単体から扱いやすくしています) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
@@ -685,31 +708,17 @@
       db = firebase.database();
     }
 
+    // 添付いただいた画像ファイル（GitHubの images/ フォルダに同じ名前で配置してください）
     const SAMPLE_IMAGES = [
-      {
-        id: "img01",
-        src: "",
-        avatar: "28♂",
-        desc: "28歳・カフェでMacBookを横に少し口角を上げている男性（試作ダミー表示）"
-      },
-      {
-        id: "img02",
-        src: "",
-        avatar: "22♀",
-        desc: "22歳・少し派手めなネイルとアクセサリーで気取った表情の女性（試作ダミー表示）"
-      },
-      {
-        id: "img03",
-        src: "",
-        avatar: "45♂",
-        desc: "45歳・日焼けした顔とガッチリした体格で豪快に笑う男性（試作ダミー表示）"
-      },
-      {
-        id: "img04",
-        src: "",
-        avatar: "24♀",
-        desc: "24歳・純喫茶のソファ席で無表情に座る黒髪ロングの女性（試作ダミー表示）"
-      }
+      { id: "20代①", label: "20代①", src: "./images/20代①.png" },
+      { id: "20代②", label: "20代②", src: "./images/20代②.png" },
+      { id: "20代③", label: "20代③", src: "./images/20代③.png" },
+      { id: "20代④", label: "20代④", src: "./images/20代④.png" },
+      { id: "クセ強①", label: "クセ強①", src: "./images/クセ強①.jpg" },
+      { id: "クセ強②", label: "クセ強②", src: "./images/クセ強②.jpg" },
+      { id: "意識高い系①", label: "意識高い系①", src: "./images/意識高い系①.png" },
+      { id: "意識高い系②", label: "意識高い系②", src: "./images/意識高い系②.png" },
+      { id: "意識高い系③", label: "意識高い系③", src: "./images/意識高い系③.jpg" }
     ];
 
     const FULL_FOUR_MATCH_BONUS = 4;
@@ -718,9 +727,13 @@
     let currentRoomCode = "";
     let roomRef = null;
     let pendingRoomAction = "create";
-
-    // Firebaseからリアルタイム同期されるルーム状態
     let roomState = null;
+
+    function pickRandomImage(excludeId = "") {
+      const candidates = SAMPLE_IMAGES.filter(img => img.id !== excludeId);
+      const pool = candidates.length > 0 ? candidates : SAMPLE_IMAGES;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
 
     function normalizeRoomData(raw, roomCode) {
       const players = Array.isArray(raw?.players) ? raw.players : [];
@@ -734,9 +747,9 @@
         hostName: raw?.hostName || players[0] || "",
         players,
         scores,
-        mode: raw?.mode || null, // "normal" | "parent"
+        mode: raw?.mode || null,
         parentName: raw?.parentName || "",
-        phase: raw?.phase || "lobby", // "lobby" | "parent-setup" | "parent-secret-write" | "answering" | "judgment"
+        phase: raw?.phase || "lobby",
         currentImage: raw?.currentImage || SAMPLE_IMAGES[0],
         secretParentHenkens: Array.isArray(raw?.secretParentHenkens) ? raw.secretParentHenkens : [],
         submissions: raw?.submissions && typeof raw.submissions === "object" ? raw.submissions : {},
@@ -860,7 +873,7 @@
 
       if (pendingRoomAction === "create") {
         if (existing) {
-          const overwrite = confirm(`合言葉「${code}」の部屋はすでに存在します。新しい部屋として上書き作成しますか？（既存部屋に入る場合はキャンセルして「へやに入る」を選んでください）`);
+          const overwrite = confirm(`合言葉「${code}」の部屋はすでに存在します。新しい部屋として上書き作成しますか？`);
           if (!overwrite) return;
         }
         const initialRoom = {
@@ -870,7 +883,7 @@
           mode: null,
           parentName: "",
           phase: "lobby",
-          currentImage: SAMPLE_IMAGES[Math.floor(Math.random() * SAMPLE_IMAGES.length)],
+          currentImage: pickRandomImage(),
           secretParentHenkens: [],
           submissions: {},
           matchedMap: {},
@@ -925,7 +938,7 @@
 
     async function backToModeSelect() {
       if (!roomState) return;
-      const next = {
+      await saveRoomState({
         ...roomState,
         mode: null,
         parentName: "",
@@ -934,31 +947,28 @@
         submissions: {},
         matchedMap: {},
         fullMatchAwarded: {}
-      };
-      await saveRoomState(next);
+      });
     }
 
     async function selectMode(mode) {
       if (!roomState || !currentRoomCode) return;
-      const randomImg = SAMPLE_IMAGES[Math.floor(Math.random() * SAMPLE_IMAGES.length)];
-      const next = {
+      await saveRoomState({
         ...roomState,
         mode,
         parentName: "",
         phase: mode === "normal" ? "answering" : "parent-setup",
-        currentImage: randomImg,
+        currentImage: pickRandomImage(roomState.currentImage?.id || ""),
         secretParentHenkens: [],
         submissions: {},
         matchedMap: {},
         fullMatchAwarded: {}
-      };
-      await saveRoomState(next);
+      });
     }
 
     async function confirmParentAndStart() {
       if (!roomState) return;
       const selectedParent = document.getElementById("parent-select").value;
-      const next = {
+      await saveRoomState({
         ...roomState,
         parentName: selectedParent,
         phase: "parent-secret-write",
@@ -966,13 +976,11 @@
         submissions: {},
         matchedMap: {},
         fullMatchAwarded: {}
-      };
-      await saveRoomState(next);
+      });
     }
 
     async function nextRound() {
       if (!roomState) return;
-      const nextImg = SAMPLE_IMAGES[Math.floor(Math.random() * SAMPLE_IMAGES.length)];
       let nextPhase = "answering";
       let nextParent = roomState.parentName;
 
@@ -982,17 +990,16 @@
         nextPhase = "parent-secret-write";
       }
 
-      const next = {
+      await saveRoomState({
         ...roomState,
-        currentImage: nextImg,
+        currentImage: pickRandomImage(roomState.currentImage?.id || ""),
         parentName: nextParent,
         phase: nextPhase,
         secretParentHenkens: [],
         submissions: {},
         matchedMap: {},
         fullMatchAwarded: {}
-      };
-      await saveRoomState(next);
+      });
     }
 
     async function pressKettei() {
@@ -1008,12 +1015,11 @@
       ta.value = "";
 
       if (roomState.phase === "parent-secret-write") {
-        const next = {
+        await saveRoomState({
           ...roomState,
           secretParentHenkens: parsed,
           phase: "answering"
-        };
-        await saveRoomState(next);
+        });
         return;
       }
 
@@ -1029,12 +1035,11 @@
 
       const allDone = responders.length > 0 && responders.every(p => Array.isArray(nextSubmissions[p]));
 
-      const next = {
+      await saveRoomState({
         ...roomState,
         submissions: nextSubmissions,
         phase: allDone ? "judgment" : "answering"
-      };
-      await saveRoomState(next);
+      });
     }
 
     async function toggleElementMatch(player, idx) {
@@ -1072,10 +1077,25 @@
       });
     }
 
+    function applyImageToElement(imgEl, labelEl, imgData) {
+      if (!imgEl || !labelEl) return;
+      const label = imgData?.label || "出題画像";
+      labelEl.textContent = label;
+      if (imgData && imgData.src) {
+        imgEl.src = imgData.src;
+        imgEl.style.display = "block";
+        imgEl.onerror = () => {
+          imgEl.style.display = "none";
+          labelEl.textContent = `${label}（画像未配置: ${imgData.src}）`;
+        };
+      } else {
+        imgEl.style.display = "none";
+      }
+    }
+
     function renderAllFromState() {
       const inRoom = Boolean(roomState && currentRoomCode && myName);
 
-      // タイトル画面の更新
       const banner = document.getElementById("room-status-banner");
       const btnA = document.getElementById("btn-mode-a");
       const btnB = document.getElementById("btn-mode-b");
@@ -1156,22 +1176,6 @@
       }
     }
 
-    function renderImageBox() {
-      const imgEl = document.getElementById("current-ai-image");
-      const fallbackEl = document.getElementById("image-fallback");
-      const img = roomState.currentImage;
-      if (img && img.src) {
-        imgEl.src = img.src;
-        imgEl.style.display = "block";
-        fallbackEl.style.display = "none";
-      } else {
-        imgEl.style.display = "none";
-        fallbackEl.style.display = "flex";
-        document.getElementById("fallback-avatar").textContent = img?.avatar || "AI";
-        document.getElementById("image-desc-label").textContent = img?.desc || "がぞう";
-      }
-    }
-
     function renderGameScreen() {
       const isParentMode = roomState.mode === "parent";
       const isParent = isParentMode && myName === roomState.parentName;
@@ -1195,7 +1199,11 @@
 
         if (isParent) {
           inputStage.style.display = "block";
-          renderImageBox();
+          applyImageToElement(
+            document.getElementById("current-ai-image"),
+            document.getElementById("image-fallback"),
+            roomState.currentImage
+          );
           document.getElementById("write-role-label").textContent =
             `【秘密】${myName}（親）の偏見をかく（文頭に「・」で最大4つ）`;
         } else {
@@ -1236,7 +1244,11 @@
             `あなたの偏見を決定しました（${doneCount} / ${responders.length}人完了）。`;
         } else {
           inputStage.style.display = "block";
-          renderImageBox();
+          applyImageToElement(
+            document.getElementById("current-ai-image"),
+            document.getElementById("image-fallback"),
+            roomState.currentImage
+          );
           document.getElementById("write-role-label").textContent =
             `ここにへんけんをかく（${myName}・文頭「・」で最大4つ）`;
         }
@@ -1246,6 +1258,11 @@
       if (roomState.phase === "judgment") {
         document.getElementById("game-phase-pill").textContent = "フェーズ：各要素ごとの一致判定";
         judgmentStage.style.display = "block";
+        applyImageToElement(
+          document.getElementById("judgment-source-image"),
+          document.getElementById("judgment-image-label"),
+          roomState.currentImage
+        );
         renderJudgment();
       }
     }
@@ -1263,7 +1280,7 @@
       if (roomState.mode === "normal") {
         titleEl.textContent = "通常モード：各偏見要素ごとの一致判定";
         guideEl.textContent =
-          "「・」で分かれた各偏見ごとに一致ボタンを押してください。1要素一致で＋1pt、4つすべて一致した場合は＋4pt（合計8pt）を一括反映します。";
+          "左の画像を見ながら、各偏見ごとに一致ボタンを押してください。1要素一致で＋1pt、4つすべて一致した場合は＋4pt（合計8pt）を一括反映します。";
 
         const allElements = [];
         Object.entries(submissions).forEach(([player, arr]) => {
@@ -1316,7 +1333,7 @@
       } else {
         titleEl.textContent = `親当てモード：親（${roomState.parentName}）の秘密の偏見と各要素の的中判定`;
         guideEl.textContent =
-          "親が設定した偏見リストと照らし合わせ、各要素ごとに的中ボタンを押してください。4つすべて一致した場合は＋4pt（合計8pt）を一括反映します。";
+          "左の画像と親の偏見リストを見比べ、各要素ごとに的中ボタンを押してください。4つすべて一致した場合は＋4pt（合計8pt）を一括反映します。";
 
         const secretBox = document.createElement("div");
         secretBox.className = "result-card";
